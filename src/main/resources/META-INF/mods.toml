@@ -9,10 +9,10 @@ version = "${file.jarVersion}"
 displayName = "Advanced Assembly Computing"
 authors = "syaru"
 description = '''
-Adds a vector-batch upper tier for Neo ECO's crafting subsystem.
-ACO owns exact planning and transaction accounting. AAC only connects that
-contract to Neo ECO's real Pattern Bus, Worker, Thread, power, progress,
-and persistence path without iterating by requested quantity.
+Adds a vector upper tier for Neo ECO 20.5.10's crafting subsystem.
+Neo ECO itself performs bulk crafting. AAC adds the vector structure,
+its configurable parallelism, and an ACO v5 batch adapter that hands ACO's
+exact batches to Neo ECO's own fast path.
 '''
 
 [[dependencies.advanced_assembly_computing]]
@@ -39,14 +39,14 @@ side = "BOTH"
 [[dependencies.advanced_assembly_computing]]
 modId = "neoecoae"
 mandatory = true
-versionRange = "[20.4.0,20.5.0)"
+versionRange = "[20.5.10,20.6.0)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.advanced_assembly_computing]]
 modId = "ae2_crafting_optimizer"
 mandatory = true
-versionRange = "[1.5.15,1.6.0)"
+versionRange = "[3.0.0,4.0.0)"
 ordering = "AFTER"
 side = "BOTH"
 

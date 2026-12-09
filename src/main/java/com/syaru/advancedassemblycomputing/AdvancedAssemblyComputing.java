@@ -43,11 +43,10 @@ public final class AdvancedAssemblyComputing {
             AACMultiBlocks.initialize();
             AACIntegrationBootstrap.initialize();
             LOGGER.info(
-                    "Advanced Assembly Computing initialized: physicalThreadsPerWorker={}, minimumLogicalExecutions={}, maximumExecutionsPerWave={}, progressPerTick={}, powerMultiplier={}",
-                    AACConfig.physicalThreadsPerWorker(),
-                    AACConfig.minimumLogicalBatchExecutions(),
-                    AACConfig.maximumCraftingTableBatchExecutions(),
-                    AACConfig.progressPerTick(),
+                    "Advanced Assembly Computing initialized: vectorCrafting={}, crafterParallel={}, overclockedCrafterParallel={}, powerMultiplier={}",
+                    AACConfig.vectorCraftingEnabled(),
+                    AACConfig.crafterParallel(),
+                    AACConfig.overclockedCrafterParallel(),
                     AACConfig.powerMultiplier());
         });
     }

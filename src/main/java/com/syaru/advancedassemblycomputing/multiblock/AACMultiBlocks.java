@@ -25,7 +25,7 @@ public final class AACMultiBlocks {
         }
 
         BlockState casing = NEBlocks.CRAFTING_CASING.getDefaultState();
-        // 座標・反復方向・最大長はNeo ECO 20.4.0のL9設計図をそのまま保つ。
+        // 座標・反復方向・最大長はNeo ECO 20.5.10のL9設計図をそのまま保つ。
         craftingSystem = MultiBlockDefinition.builder(
                         AACBlocks.VECTOR_CRAFTING_CONTROLLER.get().builtInRegistryHolder())
                 .setBlock(pos(1, 1, 0), AACBlocks.VECTOR_CRAFTING_CONTROLLER.get().defaultBlockState())
@@ -83,7 +83,7 @@ public final class AACMultiBlocks {
                 .setBlockWithRepeatShifted(pos(-1, 1, 1), Direction.WEST, 0, casing)
                 .setBlockWithRepeatShifted(pos(-1, 2, 1), Direction.WEST, 0, casing)
                 .expandMin(1)
-                .expandMax(NEConfig.craftingSystemMaxLength - 4)
+                .expandMax(() -> NEConfig.craftingSystemMaxLength - 4)
                 .onFormed((blockPos, level) -> {
                     BlockState state = level.getBlockState(blockPos);
                     // Neo ECOの形成表示を持つ構成ブロックだけをformedへ切り替える。

@@ -106,12 +106,18 @@ dependencies {
     def localAe2 = ae2JarProperty == null
             ? new File(localModsDir, ae2Profile.localFile)
             : file(ae2JarProperty)
-    // 有効JARとランチャーが無効化したJARのどちらからでも、検証済みNeo ECO 20.4.0を解決する。
+    // 有効JARとランチャーが無効化したJARのどちらからでも、検証済みNeo ECO 20.5.10を解決する。
     def localNeoEco = [
-        new File(localModsDir, 'neoecoae-20.4.0.jar'),
-        new File(localModsDir, 'neoecoae-20.4.0.jar.disabled')
+        new File(localModsDir, 'neoecoae-20.5.10.jar'),
+        new File(localModsDir, 'neoecoae-20.5.10.jar.disabled')
     ].find { it.isFile() }
-    def localLdlib = new File(localModsDir, 'ldlib-forge-1.20.1-1.0.50.jar')
+    // LDLib は Neo ECO の要求範囲 [1.0.33.b,1.1) にあるローカル JAR を使う（版の新しいものを優先）。
+    def localLdlib = (localModsDir.listFiles() ?: [] as File[])
+            .findAll { it.isFile() && it.name ==~ /ldlib-forge-1\.20\.1-1\.0\.[0-9.b]+\.jar/ }
+            .sort { it.name }.reverse().find()
+    // Registrate は Neo ECO 20.5.10 同梱版（META-INF/jarjar）を取り出したローカル JAR を優先する。
+    def localRegistrate = (localModsDir.listFiles() ?: [] as File[])
+            .find { it.isFile() && it.name ==~ /Registrate-MC1\.20-1\.3\.[0-9]+\.jar/ }
     def acoJarProperty = findProperty('acoJar')
     if (acoJarProperty == null) {
         throw new GradleException('AAC 1.20.1 requires -PacoJar=/absolute/path/to/aco<version>_1.20.1.jar')
@@ -129,7 +135,7 @@ dependencies {
 
     // 必須の検証済みArtifactが一つでも欠ける場合は、推測したAPIでビルドを続行しない。
     if ((ae2Variant == 'upstream' && !localAe2.isFile())
-            || localNeoEco == null || !localLdlib.isFile() || !localAco.isFile()) {
+            || localNeoEco == null || localLdlib == null || !localAco.isFile()) {
         throw new GradleException(
                 'AAC requires the selected AE2 profile, exact Neo ECO, LDLib, and explicit ACO contract artifacts documented by this project.')
     }
@@ -167,8 +173,12 @@ dependencies {
      * Minecraft参照を公式Mappingsへ戻させる。
      */
     compileOnly fg.deobf(localAcoDependency)
-    // Exact Vector Receiptの単体試験でも、配布時と同じACO API v4を使用する。
-    compileOnly 'com.tterrag.registrate:Registrate:MC1.20-1.3.3'
+    // Neo ECO のブロック登録が参照する Registrate をコンパイル時だけ解決する。
+    if (localRegistrate != null) {
+        compileOnly files(localRegistrate)
+    } else {
+        compileOnly 'com.tterrag.registrate:Registrate:MC1.20-1.3.3'
+    }
 
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
@@ -210,7 +220,8 @@ tasks.register('verifyAcoPublicApiBoundary') {
     description = 'Reject direct AAC imports from ACO implementation packages.'
     group = 'verification'
     doLast {
-        def forbidden = ~/import\s+com\.syaru\.ae2craftingoptimizer\.(?!api\.)/
+        // ACO の公開面は v5 API パッケージと AcoV5 ファサードだけに限る。
+        def forbidden = ~/import\s+com\.syaru\.ae2craftingoptimizer\.(?!api\.|v3\.api\.v5\.|unified\.AcoV5;)/
         fileTree('src/main/java').matching { include '**/*.java' }.files.each { source ->
             def text = source.getText('UTF-8')
             if (text =~ forbidden) {

@@ -41,9 +41,12 @@ jobs:
           set -euo pipefail
           mkdir -p .ci-mods .ci-deps
           curl -fL -o .ci-mods/appliedenergistics2-forge-15.4.10.jar https://edge.forgecdn.net/files/7148/487/appliedenergistics2-forge-15.4.10.jar
-          curl -fL -o .ci-mods/neoecoae-20.4.0.jar https://github.com/DancingSnow0517/NeoECOAEExtension/releases/download/20.4.0/neoecoae-20.4.0.jar
+          curl -fL -o .ci-mods/neoecoae-20.5.10.jar https://github.com/DancingSnow0517/NeoECOAEExtension/releases/download/20.5.10/neoecoae-20.5.10.jar
+          # Neo ECO 20.5.10 bundles Registrate; compile against that exact copy.
+          unzip -o -j -q .ci-mods/neoecoae-20.5.10.jar 'META-INF/jarjar/Registrate-MC1.20-*.jar' -d .ci-mods
           curl -fL -o .ci-mods/ldlib-forge-1.20.1-1.0.50.jar https://edge.forgecdn.net/files/7809/449/ldlib-forge-1.20.1-1.0.50.jar
-          curl -fL -o .ci-deps/aco1.5.15_1.20.1.jar https://github.com/syarukasu/ae2-crafting-optimizer/releases/download/v1.5.15/aco1.5.15_1.20.1.jar
+          # ACO 3.0.0 (public API v5) must be released under this tag before CI can pass.
+          curl -fL -o .ci-deps/aco3.0.0_1.20.1.jar https://github.com/syarukasu/ae2-crafting-optimizer/releases/download/v3.0.0/aco3.0.0_1.20.1.jar
           curl -fL -o .ci-deps/aqe2.2.5_1.20.1.jar https://github.com/syarukasu/advanced-quantum-engineering/releases/download/v2.2.5/aqe2.2.5_1.20.1.jar
 
       - name: Verify AQE-absent resource contract
@@ -51,7 +54,7 @@ jobs:
           chmod +x gradlew
           ./gradlew verifyOptionalAqeResourceContract --no-daemon --stacktrace \
             -PaacLocalModsDir="$GITHUB_WORKSPACE/.ci-mods" \
-            -PacoJar="$GITHUB_WORKSPACE/.ci-deps/aco1.5.15_1.20.1.jar" \
+            -PacoJar="$GITHUB_WORKSPACE/.ci-deps/aco3.0.0_1.20.1.jar" \
             -Pae2Variant="${{ matrix.ae2_variant }}"
 
       - name: Build and verify
@@ -59,7 +62,7 @@ jobs:
           chmod +x gradlew
           ./gradlew clean check --no-daemon --stacktrace \
             -PaacLocalModsDir="$GITHUB_WORKSPACE/.ci-mods" \
-            -PacoJar="$GITHUB_WORKSPACE/.ci-deps/aco1.5.15_1.20.1.jar" \
+            -PacoJar="$GITHUB_WORKSPACE/.ci-deps/aco3.0.0_1.20.1.jar" \
             -PaqeJar="$GITHUB_WORKSPACE/.ci-deps/aqe2.2.5_1.20.1.jar" \
             -Pae2Variant="${{ matrix.ae2_variant }}"
 

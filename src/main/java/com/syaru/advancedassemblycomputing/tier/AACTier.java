@@ -1,13 +1,15 @@
 package com.syaru.advancedassemblycomputing.tier;
 
-import appeng.api.stacks.AEKeyType;
 import cn.dancingsnow.neoecoae.api.ECOTier;
 import cn.dancingsnow.neoecoae.api.IECOTier;
 import com.syaru.advancedassemblycomputing.config.AACConfig;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Neo ECOの構造互換性はL9を維持し、実行性能だけをAACのController側で拡張するTier。
+ * Neo ECOの構造・UI上はL9番号を名乗り、並列コアの並列数だけをL9より大きくするTier。
+ *
+ * <p>Neo ECO 20.5は並列コアごとのTierからスレッド数を計算するため、AACはこの値を渡すだけで
+ * 本体の計算・一括実行に乗る。Vector構造はVector部品だけを受け付ける。</p>
  */
 public enum AACTier implements IECOTier {
     VECTOR;
@@ -20,12 +22,22 @@ public enum AACTier implements IECOTier {
 
     @Override
     public int getCrafterParallel() {
-        return ECOTier.L9.getCrafterParallel();
+        return AACConfig.vectorCraftingEnabled()
+                ? AACConfig.crafterParallel()
+                : ECOTier.L9.getCrafterParallel();
     }
 
     @Override
     public int getOverclockedCrafterParallel() {
-        return ECOTier.L9.getOverclockedCrafterParallel();
+        return AACConfig.vectorCraftingEnabled()
+                ? AACConfig.overclockedCrafterParallel()
+                : ECOTier.L9.getOverclockedCrafterParallel();
+    }
+
+    @Override
+    public boolean supportsComponentTier(IECOTier component) {
+        // 番号はL9と同じなので、既定の番号比較ではなく同一Tierだけを部品として認める。
+        return component == VECTOR;
     }
 
     @Override
@@ -70,16 +82,6 @@ public enum AACTier implements IECOTier {
     @Override
     public ResourceLocation getCPUOverlayTexture() {
         return ECOTier.L9.getCPUOverlayTexture();
-    }
-
-    @Override
-    public ResourceLocation getCraftingOverlayTexture() {
-        return ECOTier.L9.getCraftingOverlayTexture();
-    }
-
-    @Override
-    public int getStorageTotalTypes(AEKeyType keyType) {
-        return ECOTier.L9.getStorageTotalTypes(keyType);
     }
 
     @Override

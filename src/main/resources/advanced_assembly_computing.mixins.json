@@ -4,11 +4,6 @@
   "package": "com.syaru.advancedassemblycomputing.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "ECOCraftingPatternBusBatchMixin",
-    "ECOCraftingThreadBatchAccessor",
-    "ECOCraftingThreadBatchMixin",
-    "ECOCraftingWorkerBatchAccessor",
-    "ECOCraftingWorkerBatchMixin",
     "NECraftingClusterCalculatorMixin"
   ],
   "injectors": {

@@ -3,30 +3,25 @@ package com.syaru.advancedassemblycomputing.config;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class AACConfig {
-    /** NeoECO L9の作業台並列数と同じ、ワーカー一台の物理Thread既定値。 */
-    public static final int DEFAULT_PHYSICAL_THREADS_PER_WORKER = 256;
-    public static final int DEFAULT_PROGRESS_PER_TICK = 100;
-    /** Neo ECO L9の一Worker並列数と揃えた、論理Batchを使い始める既定実行回数。 */
-    public static final long DEFAULT_MINIMUM_LOGICAL_BATCH_EXECUTIONS = 256L;
-    /** 一tick完了時も一物理Threadを100 AE/tに収める既定電力倍率。 */
+    /** Neo ECO 20.5のL9並列コア一基あたりの並列数（256）の4倍。 */
+    public static final int DEFAULT_CRAFTER_PARALLEL = 1_024;
+    /** Neo ECO 20.5のL9並列コア一基あたりのオーバークロック時並列数（384）の4倍。 */
+    public static final int DEFAULT_OVERCLOCKED_CRAFTER_PARALLEL = 1_536;
+    /** 一ThreadのNeo ECO電力倍率の既定値。 */
     public static final int DEFAULT_POWER_MULTIPLIER = 1;
-    /** 一ワーカーへ設定できる物理Thread数の防御上限。 */
-    private static final int MAX_PHYSICAL_THREADS_PER_WORKER = 65_536;
-    /** 小口注文を誤って長時間待たせない、論理Batch閾値の運用上限。 */
-    private static final long MAX_MINIMUM_LOGICAL_BATCH_EXECUTIONS = 1_048_576L;
+    /** Neo ECOが並列数をintで受け取るため、一基あたりの値をここで抑える。 */
+    private static final int MAX_CRAFTER_PARALLEL = 1_048_576;
     // 誤設定でdouble電力計算を極端に膨らませない運用上限。
     private static final int MAX_POWER_MULTIPLIER = 1_000_000;
 
     public static final ForgeConfigSpec SPEC;
 
     private static final ForgeConfigSpec.BooleanValue ENABLE_VECTOR_EXECUTION;
-    private static final ForgeConfigSpec.IntValue PHYSICAL_THREADS_PER_WORKER;
-    private static final ForgeConfigSpec.IntValue PROGRESS_PER_TICK;
+    private static final ForgeConfigSpec.IntValue CRAFTER_PARALLEL;
+    private static final ForgeConfigSpec.IntValue OVERCLOCKED_CRAFTER_PARALLEL;
     private static final ForgeConfigSpec.IntValue POWER_MULTIPLIER;
-    private static final ForgeConfigSpec.BooleanValue REQUIRE_EXACT_PATTERN_OWNERSHIP;
-    private static final ForgeConfigSpec.BooleanValue ENABLE_NATIVE_CRAFTING_TABLE_BATCH;
-    private static final ForgeConfigSpec.LongValue MINIMUM_LOGICAL_BATCH_EXECUTIONS;
-    private static final ForgeConfigSpec.LongValue MAXIMUM_CRAFTING_TABLE_BATCH_EXECUTIONS;
+    private static final ForgeConfigSpec.BooleanValue ENABLE_ACO_BATCH;
+    private static final ForgeConfigSpec.LongValue MAXIMUM_ACO_BATCH_EXECUTIONS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -34,69 +29,42 @@ public final class AACConfig {
 
         ENABLE_VECTOR_EXECUTION = builder
                 .comment(
-                        "Neo ECOの原子的なAggressive Fast PathをAAC設備だけ拡張します。",
-                        "falseではNeo ECO L9相当の通常経路へ戻ります。")
+                        "AACの並列コアをL9より上の性能で動かします。",
+                        "falseではAACの設備がNeo ECO L9と同じ並列数で動きます。")
                 .define("enableVectorExecution", true);
 
-        PHYSICAL_THREADS_PER_WORKER = builder
+        CRAFTER_PARALLEL = builder
                 .comment(
-                        "AACワーカー一台が同時所有できる物理Neo ECO Thread数です。",
-                        "一ThreadがLong.MAX_VALUE回までを一つの合算仕事として所有するため、",
-                        "論理クラフト数をこの値へ掛けたり、その個数ぶんThreadを生成したりしません。")
-                .defineInRange(
-                        "physicalThreadsPerWorker",
-                        DEFAULT_PHYSICAL_THREADS_PER_WORKER,
-                        1,
-                        MAX_PHYSICAL_THREADS_PER_WORKER);
+                        "AAC並列コア一基あたりの作業台並列数です（Neo ECO L9は256）。",
+                        "スレッド数の計算はNeo ECO本体が行い、AACはこの値を渡すだけです。")
+                .defineInRange("crafterParallel", DEFAULT_CRAFTER_PARALLEL, 1, MAX_CRAFTER_PARALLEL);
 
-        PROGRESS_PER_TICK = builder
-                .comment(
-                        "一tickで進むNeo ECO作業進捗です。",
-                        "Neo ECOの一工程は100進捗なので、100なら電力が足りる時に一tickです。")
-                .defineInRange("progressPerTick", DEFAULT_PROGRESS_PER_TICK, 1, 100);
+        OVERCLOCKED_CRAFTER_PARALLEL = builder
+                .comment("オーバークロック時に加わる、AAC並列コア一基あたりの並列数です（Neo ECO L9は384）。")
+                .defineInRange(
+                        "overclockedCrafterParallel",
+                        DEFAULT_OVERCLOCKED_CRAFTER_PARALLEL,
+                        1,
+                        MAX_CRAFTER_PARALLEL);
 
         POWER_MULTIPLIER = builder
-                .comment(
-                        "AACのNeo ECO物理Thread一個あたりの電力倍率です。",
-                        "注文個数ではなく、実際に動作している物理Thread数へだけ適用します。",
-                        "既定値1ではprogressPerTick=100の一Threadが100 AE/tを要求します。")
+                .comment("AAC設備のオーバークロック時電力倍率です。")
                 .defineInRange("powerMultiplier", DEFAULT_POWER_MULTIPLIER, 1, MAX_POWER_MULTIPLIER);
 
         builder.pop();
 
-        builder.push("nativeCraftingTableBatch");
-        ENABLE_NATIVE_CRAFTING_TABLE_BATCH = builder
+        builder.push("acoBatch");
+        ENABLE_ACO_BATCH = builder
                 .comment(
-                        "ACO V2 APIを使い、AACの作業台Patternを実Workerへ一括配送します。",
-                        "全ツリー直接変換ではなく、一つの作業台レシピを一つの実仕事として処理します。",
-                        "falseではNeo ECO本来のPattern配送へ戻ります。")
+                        "ACO 3の一括受け渡し（API v5 契約3）で、Neo ECOのパターンバスへ作業台パターンをまとめて渡します。",
+                        "実行はNeo ECO本体の一括経路が行い、完成品はネットワーク経由でACOへ戻ります。",
+                        "falseではACOが一回ずつ通常のパターン配送を行います。")
                 .define("enabled", true);
-        REQUIRE_EXACT_PATTERN_OWNERSHIP = builder
+        MAXIMUM_ACO_BATCH_EXECUTIONS = builder
                 .comment(
-                        "trueではPattern Busが実際に保持するPatternだけを一括Threadへ受理します。",
-                        "ACO親Jobは常にAE2が返したProviderからこのBusを選ぶため、既定値trueが安全です。")
-                .define("requireExactPatternOwnership", true);
-        MINIMUM_LOGICAL_BATCH_EXECUTIONS = builder
-                .comment(
-                        "通常AE2 JobでAACの論理一括経路を使い始める、Pattern一種類あたりの実行回数です。",
-                        "これ未満は待機せずNeo ECOの通常物理Thread経路へ戻り、AACの1tick加工と並列数は維持します。",
-                        "1にすると従来どおり、単発クラフトも論理一括経路へ渡します。",
-                        "ACOの正確なBigInteger親Jobはこのlong閾値では制限しません。")
-                .defineInRange(
-                        "minimumLogicalExecutions",
-                        DEFAULT_MINIMUM_LOGICAL_BATCH_EXECUTIONS,
-                        1L,
-                        MAX_MINIMUM_LOGICAL_BATCH_EXECUTIONS);
-        MAXIMUM_CRAFTING_TABLE_BATCH_EXECUTIONS = builder
-                .comment(
-                        "一つのAAC Worker仕事が所有できる論理クラフト回数です。",
-                        "各入力slot、主出力、返却物の実量がsigned longへ収まるよう実行時にも縮小します。",
-                        "既定値はMinecraft/AE2 APIで一回に表現できる最大の正数です。")
-                .defineInRange(
-                        "maximumExecutionsPerWave",
-                        Long.MAX_VALUE,
-                        1L,
-                        Long.MAX_VALUE);
+                        "一回の受け渡しでNeo ECOへ渡す実行回数の上限です。",
+                        "Neo ECO本体が、空きスレッドと数値の上限からさらに小さくします。")
+                .defineInRange("maximumExecutionsPerBatch", Long.MAX_VALUE, 1L, Long.MAX_VALUE);
         builder.pop();
         SPEC = builder.build();
     }
@@ -104,45 +72,34 @@ public final class AACConfig {
     private AACConfig() {
     }
 
+    /** 設定ファイルの読み込み前（登録処理中など）は既定値で答える。 */
+    private static boolean loaded() {
+        return SPEC.isLoaded();
+    }
+
     /** AAC Vector設備全体のMaster Switch。 */
     public static boolean vectorCraftingEnabled() {
-        return ENABLE_VECTOR_EXECUTION.get();
+        return !loaded() || ENABLE_VECTOR_EXECUTION.get();
     }
 
-    public static int physicalThreadsPerWorker() {
-        return Math.min(
-                MAX_PHYSICAL_THREADS_PER_WORKER,
-                Math.max(1, PHYSICAL_THREADS_PER_WORKER.get()));
+    public static int crafterParallel() {
+        return loaded() ? CRAFTER_PARALLEL.get() : DEFAULT_CRAFTER_PARALLEL;
     }
 
-    public static int progressPerTick() {
-        return PROGRESS_PER_TICK.get();
+    public static int overclockedCrafterParallel() {
+        return loaded() ? OVERCLOCKED_CRAFTER_PARALLEL.get() : DEFAULT_OVERCLOCKED_CRAFTER_PARALLEL;
     }
 
     public static int powerMultiplier() {
-        return POWER_MULTIPLIER.get();
+        return loaded() ? POWER_MULTIPLIER.get() : DEFAULT_POWER_MULTIPLIER;
     }
 
-    public static boolean requireExactPatternOwnership() {
-        return REQUIRE_EXACT_PATTERN_OWNERSHIP.get();
+    /** 設定の読み込み前は一括受け渡しをしない（安全側）。 */
+    public static boolean acoBatchEnabled() {
+        return loaded() && ENABLE_ACO_BATCH.get();
     }
 
-    public static boolean nativeCraftingTableBatchEnabled() {
-        return vectorCraftingEnabled()
-                && ENABLE_NATIVE_CRAFTING_TABLE_BATCH.get();
-    }
-
-    public static long minimumLogicalBatchExecutions() {
-        return Math.min(
-                MAX_MINIMUM_LOGICAL_BATCH_EXECUTIONS,
-                Math.max(
-                        1L,
-                        MINIMUM_LOGICAL_BATCH_EXECUTIONS.get()));
-    }
-
-    public static long maximumCraftingTableBatchExecutions() {
-        return Math.max(
-                1L,
-                MAXIMUM_CRAFTING_TABLE_BATCH_EXECUTIONS.get());
+    public static long maximumAcoBatchExecutions() {
+        return loaded() ? Math.max(1L, MAXIMUM_ACO_BATCH_EXECUTIONS.get()) : 1L;
     }
 }

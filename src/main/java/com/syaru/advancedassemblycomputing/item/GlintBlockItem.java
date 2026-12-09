@@ -39,19 +39,12 @@ public final class GlintBlockItem extends BlockItem {
             TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
 
-        // ControllerとWorkerは実際のCommon Config値を表示し、固定値との表示ずれを避ける。
-        if (role == Role.CONTROLLER || role == Role.WORKER) {
-            String amount = String.format(
-                    Locale.ROOT,
-                    "%.3E",
-                    (double) AACConfig.maximumCraftingTableBatchExecutions());
+        // 並列コアは実際の Common Config 値を表示し、固定値との表示ずれを避ける。
+        if (role == Role.PARALLEL_CORE) {
             tooltip.add(Component.translatable(
-                            "tooltip.advanced_assembly_computing.logical_executions_per_wave",
-                            amount)
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltip.add(Component.translatable(
-                            "tooltip.advanced_assembly_computing.physical_threads_per_worker",
-                            AACConfig.physicalThreadsPerWorker())
+                            "tooltip.advanced_assembly_computing.crafter_parallel",
+                            AACConfig.crafterParallel(),
+                            AACConfig.overclockedCrafterParallel())
                     .withStyle(ChatFormatting.AQUA));
         }
         tooltip.add(Component.translatable(
